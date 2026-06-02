@@ -29,9 +29,18 @@ if (fs.existsSync(OUTPUT_BINARY)) {
 
 console.log('[globe-listener] Compiling Swift binary...')
 
+// Pin the deployment target so the binary stays compatible with older macOS
+// regardless of the build machine's OS. Without this, swiftc inherits the
+// host's deployment target (e.g. macOS 26), and the binary then fails to load
+// on older systems with: dyld: Library not loaded: libswift_DarwinFoundation2.dylib.
+// Note: swiftc ignores MACOSX_DEPLOYMENT_TARGET, so the target triple must be explicit.
+const MACOS_DEPLOYMENT_TARGET = '12.0'
+const SWIFT_ARCH = process.arch === 'x64' ? 'x86_64' : process.arch // arm64 stays arm64
+const SWIFT_TARGET = `${SWIFT_ARCH}-apple-macos${MACOS_DEPLOYMENT_TARGET}`
+
 try {
   execSync(
-    `swiftc -O -o "${OUTPUT_BINARY}" "${SWIFT_SOURCE}" -framework AppKit -framework CoreGraphics -framework Foundation`,
+    `swiftc -O -target ${SWIFT_TARGET} -o "${OUTPUT_BINARY}" "${SWIFT_SOURCE}" -framework AppKit -framework CoreGraphics -framework Foundation`,
     { stdio: 'inherit' }
   )
   // Make executable
