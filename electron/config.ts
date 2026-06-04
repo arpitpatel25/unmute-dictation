@@ -48,10 +48,10 @@ export const GROQ_PRICING: Record<string, ModelPricing> = {
 // Read by the renderer at recording start.
 export const CHUNKING = {
   enabled: true,
-  min_duration_ms: 30_000,
+  min_duration_ms: 20_000,
   silence_threshold_rms: 0.015,
   silence_duration_ms: 400,
-  hard_cap_ms: 45_000,
+  hard_cap_ms: 25_000,
   vad_poll_interval_ms: 100,
 } as const
 

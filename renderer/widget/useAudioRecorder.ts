@@ -15,10 +15,10 @@ const DEFAULT_MAX_DURATION_MS = 10 * 60 * 1000 // 10 minutes
 const MIN_BUDGET_SECONDS = 5 // Don't start recording if budget < 5 seconds
 
 // ─── VAD Chunking Defaults (overridden by server config at recording start) ───
-const DEFAULT_CHUNK_MIN_MS = 30_000
+const DEFAULT_CHUNK_MIN_MS = 20_000
 const DEFAULT_SILENCE_THRESHOLD_RMS = 0.015
 const DEFAULT_SILENCE_DURATION_MS = 400
-const DEFAULT_HARD_CHUNK_CAP_MS = 45_000
+const DEFAULT_HARD_CHUNK_CAP_MS = 25_000
 const DEFAULT_VAD_POLL_INTERVAL_MS = 100
 
 export function useAudioRecorder(): UseAudioRecorderReturn {
@@ -146,7 +146,8 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
     // Restart MediaRecorder on the same live stream (stream is still active)
     if (stream.active) {
       const newRecorder = new MediaRecorder(stream, {
-        mimeType: 'audio/webm;codecs=opus'
+        mimeType: 'audio/webm;codecs=opus',
+        audioBitsPerSecond: 48_000, // 48 kbps Opus — Whisper-trained range, ~60% smaller than browser default (~128k)
       })
       mediaRecorderRef.current = newRecorder
 
@@ -400,7 +401,8 @@ export function useAudioRecorder(): UseAudioRecorderReturn {
 
     // Set up MediaRecorder
     const mediaRecorder = new MediaRecorder(stream, {
-      mimeType: 'audio/webm;codecs=opus'
+      mimeType: 'audio/webm;codecs=opus',
+      audioBitsPerSecond: 48_000, // 48 kbps Opus — Whisper-trained range, ~60% smaller than browser default (~128k)
     })
     mediaRecorderRef.current = mediaRecorder
 
