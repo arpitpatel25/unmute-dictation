@@ -36,29 +36,35 @@ function getKeyPosterPath(): string | null {
  * since it runs as a helper binary. key-poster and osascript spawn as child processes
  * of the main app and inherit its Accessibility grant.
  */
-function simulateKeyCombo(key: string, modifier: string): Promise<void> {
+async function simulateKeyCombo(key: string, modifier: string): Promise<void> {
   if (process.platform !== 'darwin') {
-    return Promise.reject(new Error('Key simulation not implemented for this platform'))
+    throw new Error('Key simulation not implemented for this platform')
   }
 
-  const command = key === 'v' && modifier === 'command' ? 'PASTE' as const
-    : key === 'c' && modifier === 'command' ? 'COPY' as const
-    : null
+  // For paste: try key-poster (CGEvent, ~15ms) first, fall back to osascript (~180ms)
+  // on non-zero exit. key-poster runs as a child of the main app and inherits its
+  // Accessibility grant, unlike globe-listener which has its own (often missing) grant.
+  // Copy still goes through osascript — it has its own clipboard-read verify upstream,
+  // and CGEvent-based copy historically dropped (clipboard empty despite success).
+  if (key === 'v' && modifier === 'command') {
+    const t0 = Date.now()
+    try {
+      await simulateViaKeyPoster('paste')
+      console.log(`[clipboard] paste via key-poster ok in ${Date.now() - t0}ms`)
+      return
+    } catch (err) {
+      const dt = Date.now() - t0
+      console.warn(`[clipboard] key-poster paste failed in ${dt}ms, falling back to osascript:`, err instanceof Error ? err.message : err)
+      const t1 = Date.now()
+      await simulateViaOsascript(key, modifier)
+      console.log(`[clipboard] paste via osascript (fallback) ok in ${Date.now() - t1}ms`)
+      return
+    }
+  }
 
-  const keyPosterCmd = key === 'v' ? 'paste' : key === 'c' ? 'copy' : null
-
-  // NOTE: Both globe-listener and key-poster use CGEvent.post() which fails
-  // SILENTLY in packaged apps (event is dropped but no error is returned).
-  // osascript via System Events is the only reliable method in packaged apps.
-  // We try key-poster first (fast ~15ms) and verify it worked, falling back
-  // to osascript (~180ms) if needed.
-
-  // Use osascript for BOTH copy and paste — CGEvent via key-poster/globe-listener
-  // silently drops events in packaged apps AND is unreliable for copy even in dev
-  // (clipboard ends up empty despite key-poster reporting success).
-  // osascript via System Events is the only reliable method.
-  console.log(`[clipboard] Using osascript for ${key} (reliable path)`)
-  return simulateViaOsascript(key, modifier)
+  const t0 = Date.now()
+  await simulateViaOsascript(key, modifier)
+  console.log(`[clipboard] ${key} via osascript ok in ${Date.now() - t0}ms`)
 }
 
 function simulateViaKeyPoster(command: string | null): Promise<void> {
@@ -72,11 +78,10 @@ function simulateViaKeyPoster(command: string | null): Promise<void> {
       reject(new Error('key-poster binary not found'))
       return
     }
-    execFile(binaryPath, [command], (err) => {
+    execFile(binaryPath, [command], (err, _stdout, stderr) => {
       if (err) {
-        reject(err)
+        reject(new Error(`key-poster exit ${err.code ?? 'err'}${stderr ? `: ${stderr.trim()}` : ''}`))
       } else {
-        console.log(`[clipboard] key-poster ${command} succeeded`)
         resolve()
       }
     })
@@ -92,7 +97,6 @@ function simulateViaOsascript(key: string, modifier: string): Promise<void> {
         console.error(`[clipboard] osascript error:`, err.message, stderr ? `stderr: ${stderr}` : '')
         reject(err)
       } else {
-        console.log(`[clipboard] osascript ${key} succeeded`)
         resolve()
       }
     })
@@ -161,17 +165,20 @@ export async function captureSelectedText(useClipboardFallback: boolean = false)
 }
 
 export async function injectOutput(text: string): Promise<void> {
-  // Always copy to clipboard first
+  const tStart = Date.now()
   clipboard.writeText(text)
-  console.log('[clipboard] Output copied to clipboard, length:', text.length)
+  console.log(`[clipboard] writeText (${text.length} chars) in ${Date.now() - tStart}ms`)
 
-  // Try to simulate Cmd+V to auto-paste
+  // Brief wait so the pasteboard write is observable to the target app before
+  // we post Cmd+V — defeats a cross-process pasteboard-sync race that can
+  // otherwise cause the paste to pick up stale clipboard content.
+  await sleep(8)
+
   try {
     await simulateKeyCombo('v', 'command')
-    console.log('[clipboard] Auto-paste via Cmd+V succeeded')
+    console.log(`[clipboard] injectOutput total: ${Date.now() - tStart}ms`)
   } catch (err) {
-    // Auto-paste failed — text is in clipboard, user can paste manually
-    console.error('[clipboard] Auto-paste FAILED:', err instanceof Error ? err.message : err)
+    console.error(`[clipboard] Auto-paste FAILED after ${Date.now() - tStart}ms:`, err instanceof Error ? err.message : err)
     console.log('[clipboard] Text is in clipboard, user can Cmd+V manually')
   }
 }
