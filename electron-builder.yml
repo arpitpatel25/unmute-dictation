@@ -20,7 +20,9 @@ mac:
   target:
     - dmg
     - dir
-  identity: null
+  # No `identity:` key — electron-builder auto-discovers the Developer ID
+  # certificate from the keychain for signed builds. Local unsigned builds
+  # should pass `--config.mac.identity=null` on the CLI instead.
   protocols:
     - name: Unmute
       schemes:
