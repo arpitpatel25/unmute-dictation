@@ -4,7 +4,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
 <title>unmute — voice-first dictation for macOS</title>
-<meta name="description" content="A local-first voice dictation app for macOS. Free, open source, bring your own Groq key — or run fully on-device." />
+<meta name="description" content="Voice dictation for macOS that doesn't fall over when your Wi-Fi does. Three engines: fully on-device, your Groq key, or our managed cloud. No subscription." />
 <link rel="icon" type="image/png" href="icon.png" />
 
 <meta property="og:title" content="unmute" />
@@ -169,6 +169,32 @@
     color: var(--accent);
     letter-spacing: -0.015em;
   }
+  /* ─── Hero typing animation ─── */
+  /* The inserted phrase is a span between "Typing" and " sucks". A blinking
+     caret follows the inserted text only while we're actively typing or
+     erasing — hidden otherwise so the default static state ("Typing sucks.
+     Just unmute.") looks clean. */
+  #typed-insert {
+    font-style: italic;
+    color: var(--accent);
+    font-weight: 300;
+    white-space: pre;
+  }
+  #typed-caret {
+    display: inline-block;
+    width: 2px;
+    height: 0.78em;
+    background: var(--accent);
+    margin-left: 2px;
+    vertical-align: -0.04em;
+    opacity: 0;
+    animation: caret-blink 0.9s steps(2) infinite;
+  }
+  #typed-caret.on { opacity: 1; }
+  @keyframes caret-blink { 50% { opacity: 0; } }
+  @media (prefers-reduced-motion: reduce) {
+    #typed-caret { display: none; }
+  }
   .lede {
     font-family: 'Instrument Serif', 'Times New Roman', serif;
     font-weight: 400;
@@ -280,6 +306,68 @@
   }
   .stanza a:hover { border-bottom-color: var(--ink); }
 
+  /* ─── Engines section (3 cards) ─── */
+  .engines {
+    padding: 4vh 0 0;
+    max-width: 760px;
+    margin: 0 auto;
+  }
+  .engines .mark {
+    font-family: 'Instrument Serif', 'Times New Roman', serif;
+    font-weight: 500; font-style: italic; font-size: 13px;
+    color: var(--accent); letter-spacing: 0.02em; margin: 0 0 14px;
+    text-align: center;
+  }
+  .engines h2 {
+    font-family: 'Instrument Serif', 'Times New Roman', serif;
+    font-weight: 400; font-size: clamp(26px, 3.4vw, 36px);
+    letter-spacing: -0.022em; line-height: 1.15;
+    margin: 0 0 14px; color: var(--ink); text-align: center;
+  }
+  .engines h2 em { font-style: italic; color: var(--accent); font-weight: 300; }
+  .engines > p.intro {
+    text-align: center; font-size: 16.5px; color: var(--ink-70);
+    max-width: 520px; margin: 0 auto 36px; line-height: 1.6;
+  }
+  .engine-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    text-align: left;
+  }
+  @media (max-width: 720px) {
+    .engine-grid { grid-template-columns: 1fr; }
+  }
+  .engine-card {
+    background: rgba(255,255,255,0.55);
+    backdrop-filter: blur(6px);
+    border: 1px solid var(--ink-15);
+    border-radius: 14px;
+    padding: 20px;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .engine-card h3 {
+    font-family: 'Instrument Serif', 'Times New Roman', serif;
+    font-weight: 500; font-size: 21px;
+    letter-spacing: -0.01em; margin: 0;
+    color: var(--ink);
+  }
+  .engine-card .tagline {
+    font-size: 12.5px; color: var(--accent);
+    font-family: 'Instrument Serif', 'Times New Roman', serif;
+    font-style: italic; margin: 0;
+  }
+  .engine-card p.body {
+    font-size: 13.5px; color: var(--ink-70);
+    line-height: 1.55; margin: 4px 0 0;
+  }
+  .engine-card .price {
+    margin-top: auto; padding-top: 12px;
+    font-size: 13px; color: var(--ink);
+    font-weight: 500;
+  }
+  .engine-card .price .small { color: var(--ink-50); font-weight: 400; }
+
   /* ─── Footer ─── */
   footer {
     padding: 60px 0 50px;
@@ -291,7 +379,7 @@
     flex-wrap: wrap; gap: 14px;
     font-size: 12px; color: var(--ink-50);
   }
-  .foot .links { display: flex; gap: 18px; }
+  .foot .links { display: flex; gap: 18px; flex-wrap: wrap; }
   .foot a {
     color: var(--ink-70); text-decoration: none;
     transition: color .15s;
@@ -325,9 +413,9 @@
 
     <!-- Hero -->
     <section class="hero">
-      <p class="eyebrow">For Mac · Free · Open source</p>
-      <h1>Typing sucks.<br /><em>Just unmute.</em></h1>
-      <p class="lede">Dictation that doesn't fall over the moment your Wi-Fi does. No subscription, no account, no telemetry. Just speak — your words land at the cursor.</p>
+      <p class="eyebrow">For Mac · Three engines · No subscription</p>
+      <h1>Typing<span id="typed-insert"></span><span id="typed-caret"></span> sucks.<br /><em>Just unmute.</em></h1>
+      <p class="lede">Voice dictation for macOS that doesn't fall over the moment your Wi-Fi does. On-device, your Groq key, or our managed cloud — pick what fits.</p>
 
       <div class="cta">
         <a class="btn btn-primary" href="https://github.com/arpitpatel25/unmute-dictation/releases/latest/download/unmute-1.3.6-arm64.dmg">
@@ -393,16 +481,46 @@
       </div>
 
       <div class="stanza">
-        <p class="mark">— Free, and it should be</p>
-        <h2>$15 a month for a wrapper <em>around someone else's model.</em></h2>
-        <p>The model isn't theirs. The recognition isn't proprietary. It's a small Mac app and an API call. unmute is MIT, free forever. Read every line, fork it, ship your own.</p>
+        <p class="mark">— No subscription</p>
+        <h2>$15 every month, <em>forever, for a wrapper.</em></h2>
+        <p>Dictation isn't a SaaS. It's a small Mac app and one API call. unmute is MIT and free — bring your own Groq key, or run it on your Mac, and pay nothing ever.</p>
+        <p>If you'd rather not manage a key, top up with us once and use our infrastructure. No recurring charge, no card on file. Pay when the credits run out, or don't.</p>
       </div>
 
-      <div class="stanza">
-        <p class="mark">— Yours, not ours</p>
-        <h2>Your voice <em>never visits a server we own.</em></h2>
-        <p>Because we don't have one. Audio goes to Groq via <em>your</em> own API key over TLS — or runs fully on your Mac. Your key sits encrypted in the macOS Keychain. Nothing phones home. Nothing to log into.</p>
+    </section>
+
+    <!-- Engines (the actual product surface) -->
+    <section class="engines">
+      <p class="mark">— Three engines, one app</p>
+      <h2>Pick what fits. <em>Switch any time.</em></h2>
+      <p class="intro">Every dictation runs through one of three engines you choose in the app. Same shortcut, same paste-at-cursor — different privacy and cost trade-offs.</p>
+
+      <div class="engine-grid">
+        <div class="engine-card">
+          <h3>On-device</h3>
+          <p class="tagline">Most private</p>
+          <p class="body">Whisper.cpp transcribes locally. Audio never leaves this Mac. Works offline. Slower than cloud, slightly less accurate.</p>
+          <p class="price">Free <span class="small">· no account</span></p>
+        </div>
+
+        <div class="engine-card">
+          <h3>Your Groq key</h3>
+          <p class="tagline">No middleman</p>
+          <p class="body">Audio goes directly from this Mac to Groq using your key, over an encrypted connection. Your key sits in the macOS Keychain.</p>
+          <p class="price">Free <span class="small">· you pay Groq</span></p>
+        </div>
+
+        <div class="engine-card">
+          <h3>Managed cloud</h3>
+          <p class="tagline">Plug and play</p>
+          <p class="body">Use our infrastructure. Audio streams through our Cloudflare worker to Groq and back — never stored. Sign in, top up, done.</p>
+          <p class="price">$5 top-up <span class="small">· lasts months</span></p>
+        </div>
       </div>
+    </section>
+
+    <!-- Closing stanzas -->
+    <section class="stanzas">
 
       <div class="stanza">
         <p class="mark">— Built in the open</p>
@@ -414,12 +532,14 @@
 
     <footer>
       <div class="foot">
-        <div>© 2026 Arpit Patel · MIT</div>
+        <div>© 2026 unmute · MIT</div>
         <div class="links">
+          <a href="refund.html">Refund</a>
+          <a href="terms.html">Terms</a>
+          <a href="privacy.html">Privacy</a>
           <a href="https://x.com/just_unmute">Twitter</a>
           <a href="https://github.com/arpitpatel25/unmute-dictation">Source</a>
           <a href="https://github.com/arpitpatel25/unmute-dictation/releases">Releases</a>
-          <a href="https://github.com/arpitpatel25/unmute-dictation/discussions">Community</a>
         </div>
       </div>
     </footer>
@@ -436,6 +556,66 @@
         setTimeout(() => { btn.innerText = orig; btn.classList.remove('copied') }, 1400)
       })
     }
+
+    /* ─── Hero typing animation ───
+       Default markup is "Typing sucks. Just unmute." with two empty spans
+       (#typed-insert, #typed-caret) wedged between "Typing" and " sucks".
+       JS animates a few variants (" your prompts", " your emails", ...)
+       in and out of #typed-insert, blinking the caret only during typing.
+       If JS is disabled or prefers-reduced-motion is set, users see the
+       clean static line — caret element is hidden via the media query. */
+    (function () {
+      const insert = document.getElementById('typed-insert')
+      const caret  = document.getElementById('typed-caret')
+      if (!insert || !caret) return
+      if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
+
+      const variants = [
+        ' your prompts',
+        ' your emails',
+        ' your Slack messages',
+        ' your code reviews',
+      ]
+      const TYPE_MS  = 70
+      const ERASE_MS = 38
+      const HOLD_MS  = 1500
+      const GAP_MS   = 380
+      const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+      const jitter = (base) => base + (Math.random() * base * 0.6 - base * 0.3)
+
+      async function typeIn(text) {
+        for (let i = 1; i <= text.length; i++) {
+          insert.textContent = text.slice(0, i)
+          await sleep(jitter(TYPE_MS))
+        }
+      }
+      async function eraseAll() {
+        const cur = insert.textContent
+        for (let i = cur.length; i >= 0; i--) {
+          insert.textContent = cur.slice(0, i)
+          await sleep(jitter(ERASE_MS))
+        }
+      }
+
+      async function run() {
+        await sleep(900) // settle, let the user see the static state first
+        // Loop through variants forever; if any user really cares they'll
+        // get the message after one pass anyway.
+        let idx = 0
+        while (true) {
+          caret.classList.add('on')
+          await typeIn(variants[idx])
+          caret.classList.remove('on')
+          await sleep(HOLD_MS)
+          caret.classList.add('on')
+          await eraseAll()
+          caret.classList.remove('on')
+          await sleep(GAP_MS)
+          idx = (idx + 1) % variants.length
+        }
+      }
+      run().catch(() => {/* swallow — never let the animation crash the page */})
+    })()
   </script>
 </body>
 </html>
